@@ -2,10 +2,8 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const { writeFixture } = require("./helpers/fixture");
+const { findTombi } = require("./helpers/server-resolver");
 
-const serverPath =
-  process.env.TOMBI_PATH || require("./helpers/server-resolver").findOnPath("tombi");
-const liveSuite = serverPath ? describe : () => {};
 const waitForSession = async (service, editor) => {
   const deadline = Date.now() + 15000;
   while (Date.now() < deadline) {
@@ -18,16 +16,18 @@ const waitForSession = async (service, editor) => {
   throw new Error(`Tombi session did not start: ${JSON.stringify(service.getLog("ide-tombi"))}`);
 };
 
-liveSuite("ide-tombi through the real ide session", () => {
-  let rootPath, editor, clientMain, service, originalProjects, originalTimeout;
-  beforeAll(() => {
+describe("ide-tombi through the real ide session", () => {
+  let rootPath, editor, clientMain, service, originalProjects, originalTimeout, serverPath;
+  beforeAll(async () => {
     originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
     jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
+    serverPath = await findTombi();
   });
   afterAll(() => {
     jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
   beforeEach(async () => {
+    if (!serverPath) pending("Set TOMBI_PATH or install Tombi on PATH.");
     jasmine.useRealClock();
     originalProjects = lumine.project.getPaths();
     rootPath = fs.mkdtempSync(path.join(fs.realpathSync.native(os.tmpdir()), "ide-tombi-session-"));
@@ -47,6 +47,7 @@ liveSuite("ide-tombi through the real ide session", () => {
     await waitForSession(service, editor);
   });
   afterEach(async () => {
+    if (!serverPath) return;
     editor?.destroy();
     await lumine.packages.deactivatePackage("ide-tombi");
     await lumine.packages.deactivatePackage("ide");

@@ -30,5 +30,8 @@ exports.serverContext = ({ managedServer = null, getManagedServer, ...overrides 
 };
 exports.serverApi = (api = {}) => ({ resolver: createServerResolver(), ...api });
 exports.installContext = (context) => ({ ...context, api: exports.serverApi(context.api) });
-exports.findOnPath = (name, env = process.env, platform = process.platform) =>
-  createServerResolver().findExecutables(name, { env, platform })[0] || null;
+exports.findTombi = async () => {
+  if (process.env.TOMBI_PATH) return process.env.TOMBI_PATH;
+  const [discovered] = await exports.resolver.findExecutables("tombi");
+  return discovered ?? null;
+};

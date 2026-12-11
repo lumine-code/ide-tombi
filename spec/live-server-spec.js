@@ -3,24 +3,21 @@ const os = require("os");
 const path = require("path");
 const { LiveLspClient, fileUri, positionParams } = require("./helpers/live-lsp-client");
 const { writeFixture, applyEdits } = require("./helpers/fixture");
+const { findTombi } = require("./helpers/server-resolver");
 
-// CI installs the official native release and supplies TOMBI_PATH. A fleet run
-// without Tombi still exercises the adapter and verified installer contracts.
-const serverPath =
-  process.env.TOMBI_PATH || require("./helpers/server-resolver").findOnPath("tombi");
-const liveSuite = serverPath ? describe : () => {};
-
-liveSuite("ide-tombi official Tombi server", () => {
-  let client, disposable, rootPath, fixture, adapter;
+describe("ide-tombi official Tombi server", () => {
+  let client, disposable, rootPath, fixture, adapter, serverPath;
   let originalTimeout;
-  beforeAll(() => {
+  beforeAll(async () => {
     originalTimeout = jasmine.DEFAULT_TIMEOUT_INTERVAL;
     jasmine.DEFAULT_TIMEOUT_INTERVAL = 30000;
+    serverPath = await findTombi();
   });
   afterAll(() => {
     jasmine.DEFAULT_TIMEOUT_INTERVAL = originalTimeout;
   });
   beforeEach(async () => {
+    if (!serverPath) pending("Set TOMBI_PATH or install Tombi on PATH.");
     jasmine.useRealClock();
     const pkg = await lumine.packages.activatePackage("ide-tombi");
     lumine.config.set("ide-tombi.serverPath", serverPath);
@@ -36,6 +33,7 @@ liveSuite("ide-tombi official Tombi server", () => {
     client = new LiveLspClient(adapter, rootPath);
   });
   afterEach(async () => {
+    if (!serverPath) return;
     await client?.stop();
     disposable?.dispose();
     for (const key of [
