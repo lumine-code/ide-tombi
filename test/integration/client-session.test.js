@@ -6,17 +6,16 @@ const path = require("path");
 const { writeFixture } = require("../../spec/helpers/fixture");
 const { findTombi } = require("../../spec/helpers/server-resolver");
 
-const waitForSession = async (service, editor) => {
-  const deadline = Date.now() + 15000;
-  while (Date.now() < deadline) {
-    const session = (await service.activeSessionsForEditor(editor)).find(
-      ({ adapter }) => adapter.id === "ide-tombi",
-    );
-    if (session) return session;
-    await new Promise((resolve) => setTimeout(resolve, 25));
-  }
-  throw new Error(`Tombi session did not start: ${JSON.stringify(service.getLog("ide-tombi"))}`);
-};
+const waitForSession = (service, editor) =>
+  globalThis.conditionPromise(
+    async () =>
+      (await service.activeSessionsForEditor(editor)).find(
+        ({ adapter }) => adapter.id === "ide-tombi",
+      ),
+    () => "Tombi session: " + JSON.stringify(service.getLog("ide-tombi")),
+    15000,
+    25,
+  );
 
 describe("ide-tombi through the real ide session", () => {
   let rootPath, editor, clientMain, service, originalProjects, serverPath;

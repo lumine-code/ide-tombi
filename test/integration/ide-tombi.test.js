@@ -53,8 +53,8 @@ describe("ide-tombi adapter", () => {
     assert.equal(adapter.sessionScope, "project-root");
     assert.deepEqual(adapter.settingsKeyPaths, ["ide-tombi"]);
     assert.deepEqual(adapter.restartKeyPaths, ["ide-tombi.serverPath", "ide-tombi.offline"]);
-    assert.ok(typeof adapter.installServer === "function");
-    assert.ok(typeof adapter.latestServerVersion === "function");
+    assert.equal(typeof adapter.installServer, "function");
+    assert.equal(typeof adapter.latestServerVersion, "function");
     assert.equal(adapter.managedServer, undefined);
   });
 
@@ -269,11 +269,7 @@ describe("ide-tombi server resolution and installation", () => {
     const installed = await server.installServer(
       installContext({ storagePath: directory, version: "1.7.1", api }),
     );
-    assert.ok(
-      api.githubReleaseByTag.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["tombi-toml/tombi", "v1.7.1"]),
-      ),
-    );
+    globalThis.assertCalledWith(api.githubReleaseByTag, "tombi-toml/tombi", "v1.7.1");
     assert.ok(
       api.downloadFile.mock.calls.some((call) =>
         isDeepStrictEqual(call.arguments, [
@@ -325,10 +321,6 @@ describe("ide-tombi server resolution and installation", () => {
   it("reports the latest stable upstream version through the hub API", async () => {
     const api = installerApi();
     assert.equal(await server.latestServerVersion(serverApi(api)), "1.7.1");
-    assert.ok(
-      api.latestGithubRelease.mock.calls.some((call) =>
-        isDeepStrictEqual(call.arguments, ["tombi-toml/tombi"]),
-      ),
-    );
+    globalThis.assertCalledWith(api.latestGithubRelease, "tombi-toml/tombi");
   });
 });
