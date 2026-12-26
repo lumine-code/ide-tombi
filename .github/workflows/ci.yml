@@ -35,7 +35,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      LUMINE_JASMINE_REPORTER: list
       TOMBI_VERSION: 1.11.2
       TOMBI_SHA256: 8bb862497e99b415310ede463ee6cf997845368d3e6d4edac4dd33b07084beb3
     steps:
@@ -96,7 +95,7 @@ jobs:
       - name: Build the editor
         working-directory: lumine
         run: npm run build
-      - name: Run the Jasmine suite
+      - name: Run the editor integration tests
         working-directory: lumine
         timeout-minutes: 20
-        run: xvfb-run --auto-servernum npm start -- --test ../ide-tombi/spec
+        run: xvfb-run --auto-servernum node script/test-renderer.js ../ide-tombi/test/integration
